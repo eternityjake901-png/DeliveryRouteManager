@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Delivery Route Manager</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header>
+            <div class="logo">DeliveryRoute</div>
+            <div class="header-actions">
+                <button id="search-toggle"><i class="fas fa-search"></i></button>
+                <button id="add-customer-btn"><i class="fas fa-plus"></i></button>
+            </div>
+        </header>
+
+        <!-- Search Bar (Hidden by default) -->
+        <div id="search-container" class="hidden">
+            <input type="text" id="customer-search" placeholder="Search customers...">
+        </div>
+
+        <!-- Main Map Container -->
+        <div id="map-container">
+            <div id="map"></div>
+            <div class="map-controls">
+                <button id="current-location-btn" title="Current Location"><i class="fas fa-crosshairs"></i></button>
+                <button id="tracking-btn" title="Start Tracking"><i class="fas fa-route"></i></button>
+            </div>
+        </div>
+
+        <!-- Bottom Sheet / Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-view="map-view">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Map</span>
+            </button>
+            <button class="nav-item" data-view="customers-view">
+                <i class="fas fa-users"></i>
+                <span>Customers</span>
+            </button>
+            <button class="nav-item" data-view="history-view">
+                <i class="fas fa-history"></i>
+                <span>History</span>
+            </button>
+            <button class="nav-item" data-view="settings-view">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <!-- Views -->
+        <main id="main-content">
+            <!-- Customers List View -->
+            <section id="customers-view" class="view hidden">
+                <div class="view-header">
+                    <h2>Customers</h2>
+                </div>
+                <div id="customer-list" class="list-container">
+                    <!-- Customers will be rendered here -->
+                </div>
+            </section>
+
+            <!-- History View -->
+            <section id="history-view" class="view hidden">
+                <div class="view-header">
+                    <h2>Route History</h2>
+                    <button id="export-history" class="btn-secondary">Export JSON</button>
+                </div>
+                <div id="history-list" class="list-container">
+                    <!-- History items will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="settings-view" class="view hidden">
+                <div class="view-header">
+                    <h2>Settings</h2>
+                </div>
+                <div class="settings-content">
+                    <div class="setting-group">
+                        <h3>Data Management</h3>
+                        <button id="import-data-btn" class="btn-full">Import JSON Backup</button>
+                        <button id="export-data-btn" class="btn-full">Export JSON Backup</button>
+                        <input type="file" id="import-file" class="hidden" accept=".json">
+                    </div>
+                    <div class="setting-group">
+                        <h3>App Info</h3>
+                        <p>Version 1.0.0</p>
+                        <p>Works Offline</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Modals -->
+        <!-- Add/Edit Customer Modal -->
+        <div id="customer-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modal-title">Add Customer</h2>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <form id="customer-form">
+                    <input type="hidden" id="customer-id">
+                    <div class="form-group">
+                        <label for="cust-name">Name *</label>
+                        <input type="text" id="cust-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cust-phone">Phone Number</label>
+                        <input type="tel" id="cust-phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="cust-address">Address</label>
+                        <textarea id="cust-address"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="cust-notes">Notes</label>
+                        <textarea id="cust-notes"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <div class="location-picker-btns">
+                            <button type="button" id="pick-current-loc" class="btn-small"><i class="fas fa-location-arrow"></i> Use GPS</button>
+                            <button type="button" id="pick-map-loc" class="btn-small"><i class="fas fa-map-pin"></i> Pick on Map</button>
+                        </div>
+                        <div id="location-display" class="location-text">No location set</div>
+                        <input type="hidden" id="cust-lat">
+                        <input type="hidden" id="cust-lng">
+                    </div>
+                    <div class="form-group">
+                        <label>Photo</label>
+                        <div class="photo-controls">
+                            <button type="button" id="take-photo" class="btn-small"><i class="fas fa-camera"></i> Take Photo</button>
+                            <button type="button" id="upload-photo" class="btn-small"><i class="fas fa-upload"></i> Upload</button>
+                        </div>
+                        <input type="file" id="photo-input" class="hidden" accept="image/*">
+                        <div id="photo-preview" class="photo-preview hidden"></div>
+                        <input type="hidden" id="cust-photo">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Save Customer</button>
+                        <button type="button" id="delete-customer-btn" class="btn-danger hidden">Delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""></script>
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('SW registered'))
+                    .catch(err => console.log('SW error', err));
+            });
+        }
+    </script>
+</body>
+</html>
